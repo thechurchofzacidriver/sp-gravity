@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#030612" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <title>SP-GRAVITY — ساز بیس و اتمسفر چاه گرانش</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-dot" id="beatDot" aria-hidden="true"></span>
+        <div>
+          <div class="brand-title">SP-GRAVITY</div>
+          <div class="brand-sub">۶ مدل بیس مستقل · چاه گرانش مرکزی · پد کیهانی و داب</div>
+        </div>
+      </div>
+
+      <button class="btn btn-play" id="playBtn" aria-label="پخش یا توقف">▶ پخش</button>
+      <button class="btn btn-rec" id="recBtn" title="ضبط خروجی نهایی و ذخیرهٔ WAV" aria-label="ضبط اجرا">● ضبط</button>
+
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-label tap" id="bpmTap" title="Tap Tempo: چند بار با ضرب آهنگ بزنید" aria-label="تپ تمپو">BPM</button>
+        <input type="range" class="hw-range" id="bpmRange" aria-label="تمپو BPM" min="65" max="175" value="132" style="width:74px" />
+        <span class="val-badge" id="bpmVal">132</span>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">سویینگ</span>
+        <input type="range" class="hw-range" id="swingRange" aria-label="سویینگ" min="0" max="60" value="28" style="width:50px" />
+        <span class="val-badge" id="swingVal">28%</span>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">گام</span>
+        <select class="hw-select" id="rootSelect" aria-label="نت ریشه"></select>
+        <select class="hw-select" id="scaleSelect" aria-label="گام موسیقی">
+          <option value="minor">مینور</option>
+          <option value="phrygian">فریجین دارک</option>
+          <option value="dorian">دورین گاراژ</option>
+          <option value="pentatonic">پنتاتونیک</option>
+          <option value="harmonic">هارمونیک مینور</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">درام</span>
+        <select class="hw-select" id="kitSelect" aria-label="درام‌کیت">
+          <option value="garage">UK Garage</option>
+          <option value="hiphop">Hip-Hop 808</option>
+          <option value="dub">Deep Dub</option>
+          <option value="break">Break / Jungle</option>
+        </select>
+      </div>
+
+      <button class="btn" id="orbitAllBtn" title="مدار همه (Shift+O): شروع یا توقف حرکت خودکار و موجی تمام ۸ چاه گرانش" aria-pressed="false" aria-label="روشن یا خاموش کردن تمام مدارها">◎ مدار همه</button>
+      <button class="btn" id="diceBtn" title="تاس هوشمند (Shift+R): انتخاب پچ بهینه با تغییر مدل بیس، FM، گرانش و الگوی نت‌ها" aria-label="تولید هوشمند بردارها">🎲 تاس</button>
+      <button class="btn" id="midiBtn" title="اتصال کیبورد/کنترلر فیزیکی USB-MIDI (نیازمند Chrome/Edge و اتصال سخت‌افزار)" aria-label="اتصال کنترلر MIDI">🎹 MIDI</button>
+      <button class="btn" id="midiLearnBtn" aria-pressed="false" aria-label="حالت آموزش MIDI Learn" title="یک کنترل را انتخاب کن و ناب MIDI را بچرخان">🎛 Learn</button>
+    </header>
+    <div class="smart-hint-bar" id="smartHint" role="status" aria-live="polite">💡 روی هر دکمه، اسلایدر یا ناب بایستید تا توضیح کوتاه عملکردش این‌جا نمایش داده شود.</div>
+
+    <!-- HERO PERFORMANCE STAGE -->
+    <section class="stage-grid">
+      <div class="hero-well-card glass">
+        <div class="hero-canvas-wrap" id="heroPad" tabindex="0" role="slider" aria-label="چاه گرانش مرکزی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <canvas id="heroCanvas"></canvas>
+          <span class="hero-axis-hint" id="heroAxisHint">بکش: جابه‌جایی کره A · اسکرول: جرم / عمق Z</span>
+        </div>
+
+        <div class="hero-bottom-row">
+        <div class="gravity-bar">
+          <div class="strip-head" dir="ltr">
+            <span style="color:var(--c-amber)">● GRAVITY (سنگین · مونو · تاریک)</span>
+            <span class="g-badge" id="gravityBadge">تعادل · 0%</span>
+            <span style="color:var(--c-cyan)">ANTIGRAVITY (معلق · باز · کیهانی) ○</span>
+          </div>
+          <div dir="ltr" style="display:flex;align-items:center;gap:8px;">
+            <input type="range" class="hw-range" id="gravityRange" title="محور گرانش: چپ = سنگین/مونو/تاریک · وسط = تعادل · راست = معلق/باز/کیهانی" aria-label="محور گرانش تا پادگرانش" min="-100" max="100" value="0" />
+            <button class="mini-btn" id="gravityZeroBtn" title="بازگرداندن سریع گرانش به حالت تعادل (۰٪)" style="--vc:#A78BFA;padding:4px 9px;">۰٪</button>
+          </div>
+          <div class="morph-inline" dir="ltr">
+            <button class="mini-btn" id="snapSaveA" title="ثبت وضعیت فعلی تمام چاه‌ها و پارامترها در حافظهٔ A برای مورف نرم" style="--vc:#FFB020;">ثبت A</button>
+            <input type="range" class="hw-range" id="morphSlider" title="اسلایدر مورف: حرکت نرم و پیوسته بین وضعیت ثبت‌شدهٔ A (چپ) و B (راست)" aria-label="مورف بین حالت A و B" min="0" max="100" value="0" />
+            <button class="mini-btn" id="snapSaveB" title="ثبت وضعیت فعلی در حافظهٔ B؛ سپس با اسلایدر وسط بین A و B نرم حرکت کنید" style="--vc:#22D3EE;">ثبت B</button>
+          </div>
+        </div>
+          <div class="master-vol-card" aria-label="ولوم خروجی اصلی">
+            <span class="master-vol-lbl">MASTER</span>
+            <div class="master-vol-knob" id="masterVolKnob" tabindex="0" role="slider"
+                 aria-label="ناب ولوم اصلی" aria-valuemin="0" aria-valuemax="120" aria-valuenow="82"
+                 title="بکش بالا/پایین یا اسکرول کن · دبل‌کلیک = ۸۲٪">
+              <div class="master-vol-cap"></div>
+            </div>
+            <span class="master-vol-val" id="masterVolVal">82%</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="inspector-card glass" id="inspectorCard" aria-label="کنسول بردار فعال">
+        <div>
+          <div class="insp-head">
+            <div class="insp-title-wrap">
+              <span class="insp-num" id="inspNum">1</span>
+              <span class="insp-title" id="inspTitle">ساب و جرم</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="mini-btn" id="inspOrbBtn" aria-pressed="false">مدار</button>
+              <button class="mini-btn" id="inspLockBtn" aria-pressed="false">قفل</button>
+            </div>
+          </div>
+
+          <div class="hero-knobs" dir="ltr" id="heroKnobs" style="margin-top:8px;">
+            <div class="knob-slot">
+              <div class="knob-ring" tabindex="0" role="slider" data-hax="x" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="knob-cap"></div></div>
+              <div class="knob-meta"><span>X</span><b id="hkValX">50</b></div>
+              <div class="knob-sub" id="hkLblX">ساب</div>
+            </div>
+            <div class="knob-slot">
+              <div class="knob-ring" tabindex="0" role="slider" data-hax="y" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="knob-cap"></div></div>
+              <div class="knob-meta"><span>Y</span><b id="hkValY">50</b></div>
+              <div class="knob-sub" id="hkLblY">درایو</div>
+            </div>
+            <div class="knob-slot">
+              <div class="knob-ring" tabindex="0" role="slider" data-hax="z" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="knob-cap"></div></div>
+              <div class="knob-meta"><span>Z</span><b id="hkValZ">50</b></div>
+              <div class="knob-sub" id="hkLblZ">ضخامت</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="strip-head" style="margin-bottom:5px;">
+            <span>صحنه‌ها (1–6) · زرشکی = AI</span>
+            <span class="val-badge" id="activeSceneLbl" style="width:auto;">UK Garage</span>
+          </div>
+          <div class="scene-row" id="sceneRow"></div>
+        </div>
+
+        <button class="hole-btn" id="holeBtn" aria-pressed="false" title="سیاه‌چاله: نگه دار تا میکس فرو بریزد، رها کن تا روی ضرب منفجر شود (کلید Q)"><b>◉ سیاه‌چاله</b><span>نگه دار · رها کن (Q)</span></button>
+
+        <div>
+          <div class="strip-head" style="margin-bottom:5px;">
+            <span>ترنزیشن‌های فیزیکی</span>
+            <span style="color:var(--text-3);font-size:9px;">Space = پخش · Shift+G = گرانش</span>
+          </div>
+          <div class="fx-row">
+            <button class="fx-btn" id="fxDrop" style="--fc:#FF4D6D;"><span>سقوط آزاد</span><span class="en">FREE FALL</span></button>
+            <button class="fx-btn" id="fxTime" style="--fc:#FFB020;"><span>اتساع زمان</span><span class="en">TIME DILATION</span></button>
+            <button class="fx-btn" id="fxWash" style="--fc:#2DD4BF;"><span>سرعت فرار</span><span class="en">ESCAPE VEL</span></button>
+            <button class="fx-btn" id="fxPulse" style="--fc:#A78BFA;"><span>افق رویداد</span><span class="en">HORIZON</span></button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- DEEP DSP ENGINE BAR -->
+    <section class="engine-strip glass" aria-label="هسته صوتی عمیق SP-GRAVITY">
+      <div class="eng-group">
+        <span class="eng-lbl">مدل بیس:</span>
+        <div class="eng-seg" id="modelSeg">
+          <button class="eng-btn" data-model="808">808</button>
+          <button class="eng-btn active" data-model="reese">Reese</button>
+          <button class="eng-btn" data-model="donk">FM Donk</button>
+          <button class="eng-btn" data-model="acid">Acid 303</button>
+          <button class="eng-btn" data-model="dub">Dub Sub</button>
+          <button class="eng-btn" data-model="neuro">Neuro</button>
+        </div>
+      </div>
+
+      <div class="eng-group">
+        <span class="eng-lbl">اشباع 2x:</span>
+        <div class="eng-seg" id="satModeSeg">
+          <button class="eng-btn" data-sat="0">Tape</button>
+          <button class="eng-btn" data-sat="1">Tube</button>
+          <button class="eng-btn active" data-sat="2">Iron</button>
+          <button class="eng-btn" data-sat="3">Fold</button>
+        </div>
+      </div>
+
+      <div class="eng-group">
+        <span class="eng-lbl">فیلتر:</span>
+        <div class="eng-seg" id="fltModeSeg">
+          <button class="eng-btn active" data-flt="lowpass">LP</button>
+          <button class="eng-btn" data-flt="bandpass">BP</button>
+          <button class="eng-btn" data-flt="highpass">HP</button>
+          <button class="eng-btn" data-flt="notch">Notch</button>
+        </div>
+      </div>
+
+      <div class="eng-group">
+        <span class="eng-lbl">فورمانت</span>
+        <input type="range" class="hw-range" id="formantRange" aria-label="فیلتر فورمانت موازی" min="0" max="100" value="25" style="width:54px" />
+        <span class="eng-lbl">کروس</span>
+        <input type="range" class="hw-range" id="chorusRange" aria-label="کروس استریو بالای ۱۶۵ هرتز" min="0" max="100" value="22" style="width:54px" />
+      </div>
+
+      <div class="eng-group">
+        <span class="eng-lbl">دیلی:</span>
+        <select class="hw-select" id="delayDivSelect" aria-label="تقسیم ریتمی دیلی پینگ‌پانگ">
+          <option value="1/8">1/8</option>
+          <option value="3/16" selected>3/16</option>
+          <option value="1/4">1/4</option>
+          <option value="3/8">1/4.</option>
+          <option value="1/2">1/2</option>
+        </select>
+        <button class="eng-btn freeze" id="freezeBtn" aria-pressed="false" aria-label="فریز اکو">❄ Freeze</button>
+      </div>
+
+      <div class="eng-group">
+        <span class="eng-lbl">پد کیهانی</span>
+        <input type="range" class="hw-range" id="droneRange" aria-label="حجم پد کیهانی هم‌گام" min="0" max="100" value="0" style="width:54px" />
+        <button class="eng-btn" id="fillBtn" aria-pressed="false" aria-label="نگه‌داشتن برای رول درام">⚡ Fill</button>
+      </div>
+    </section>
+
+    <!-- 8-ORBIT VECTOR RAIL -->
+    <main class="orbit-rail" id="orbitRail" aria-label="ریل ۸برداره چاه گرانش"></main>
+
+    <!-- GROOVE & LIVE KEYS DOCK -->
+    <section class="dock glass">
+      <div class="dock-head">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="tab-btn active" id="tabSeq" title="Shift+کلیک = اکسنت · راست‌کلیک = اسلاید">سکوئنسر ۱۶گامه</button>
+          <button class="tab-btn" id="tabKeys">کیبورد زنده بیس (Z–M / S–D–G–H–J)</button>
+        </div>
+        <div class="dock-tools">
+          <div class="tool-seg" id="toolSeg" role="group" aria-label="ابزار ردیف بیس">
+            <button class="active" data-tool="note" aria-pressed="true" title="کلیک = تغییر نت · اسکرول روی گام = بالا/پایین">♪ نت</button>
+            <button data-tool="acc" aria-pressed="false" title="کلیک روی گام بیس = اکسنت">● اکسنت</button>
+            <button data-tool="sld" aria-pressed="false" title="کلیک روی گام بیس = اسلاید">↗ اسلاید</button>
+          </div>
+          <button class="btn sm" id="undoBtn" title="برگشت (Ctrl+Z)" aria-label="برگشت" disabled>↶</button>
+          <button class="btn sm" id="redoBtn" title="دوباره (Ctrl+Shift+Z)" aria-label="دوباره" disabled>↷</button>
+          <button class="btn sm" id="shareBtn" title="کپی لینک این پچ و الگو">🔗 لینک</button>
+          <button class="btn sm" id="midiOutBtn" title="ذخیرهٔ الگوی بیس و درام به‌صورت فایل MIDI">⬇ MIDI</button>
+          <button class="btn" id="bassDiceBtn" style="padding:4px 9px;font-size:10px;">🎵 بیس جدید</button>
+          <button class="btn" id="drumDiceBtn" style="padding:4px 9px;font-size:10px;">🥁 درام جدید</button>
+        </div>
+      </div>
+      <div class="seq-scroll" id="seqPanel" dir="ltr"><div class="seq-grid" id="seqGrid" dir="ltr"></div></div>
+      <div class="hidden" id="keysPanel"><div class="piano-wrap" id="liveKeys"></div></div>
+    </section>
+  </div>
+
+  <button class="play-fab" id="playFab" aria-label="پخش یا توقف">▶</button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./presets/scenes.js"></script>
+  <script src="./engine/smart-dice.js"></script>
+  <script src="./engine/auto-mix.js"></script>
+  <script src="./engine/drum-engine.js"></script>
+  <script src="./engine/bass-synth.js"></script>
+  <script src="./engine/space-engine.js"></script>
+  <script src="./engine/drone-engine.js"></script>
+  <script src="./ui/gravity-well.js"></script>
+  <script>
+    'use strict';
+    const ROOTS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const VECTORS = [
+      { id: 'sub',   num: 1, title: 'ساب و جرم',     color: '#FFB020', xLbl: 'ساب',      yLbl: 'درایو',     zLbl: 'ضخامت' },
+      { id: 'harm',  num: 2, title: 'هارمونیک و تیغه', color: '#FF4D6D', xLbl: 'بافت',     yLbl: 'ریِس',       zLbl: 'FM' },
+      { id: 'warm',  num: 3, title: 'گرما و فیلتر',   color: '#FF922B', xLbl: 'برش',      yLbl: 'رزونانس',   zLbl: 'پانچ' },
+      { id: 'wob',   num: 4, title: 'مدار و وابل',    color: '#A78BFA', xLbl: 'عمق',      yLbl: 'سرعت',      zLbl: 'استریو' },
+      { id: 'space', num: 5, title: 'فضا و اکو',      color: '#22D3EE', xLbl: 'ریورب',    yLbl: 'دیلی',      zLbl: 'دنباله' },
+      { id: 'flow',  num: 6, title: 'جریان و سویپ',   color: '#2DD4BF', xLbl: 'های‌هت',   yLbl: 'سویپ',      zLbl: 'اکوی درام' },
+      { id: 'pump',  num: 7, title: 'پمپ و گلاید',    color: '#60A5FA', xLbl: 'سایدچین',  yLbl: 'گلاید',     zLbl: 'دم' },
+      { id: 'drums', num: 8, title: 'درام و پانچ',    color: '#F472B6', xLbl: 'کیک',      yLbl: 'اسنیر',     zLbl: 'هت' }
+    ];
+    const TRACKS = [
+      { id: 'bass',  name: 'بیس',     color: '#FFB020' },
+      { id: 'kick',  name: 'کیک',     color: '#FF4D6D' },
+      { id: 'snare', name: 'اسنیر',   color: '#22D3EE' },
+      { id: 'rim',   name: 'ریم',     color: '#A78BFA' },
+      { id: 'ch',    name: 'های‌هت',  color: '#2DD4BF' },
+      { id: 'oh',    name: 'اوپن‌هت', color: '#60A5FA' },
+      { id: 'perc',  name: 'پرکاشن',  color: '#F472B6' }
+    ];
+
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+    const state = {
+      playing: false, bpm: 132, swing: 28, root: 0, scale: 'minor', kit: 'garage',
+      gravity: 0, energy: 0, heldNote: null, focusedVec: 'sub',
+      vectors: {}, locks: {}, orbits: {},
+      bassSeq: new Array(16).fill(null), bassAcc: new Array(16).fill(false), bassSlide: new Array(16).fill(false),
+      drumsSeq: { kick: [], snare: [], rim: [], ch: [], oh: [], perc: [] },
+      mutes: {},
+      fx: { drop: false, time: false, wash: false, breathe: false },
+      engine: { model: 'reese', fmOverride: null, satMode: 2, fltMode: 'lowpass', formant: 0.25, chorus: 0.22, delayDiv: '3/16', freeze: false, drone: 0, fill: false },
+      snapA: null, snapB: null, wakeLock: null
+    };
+    VECTORS.forEach(v => { state.vectors[v.id] = { x: 0.5, y: 0.5, z: 0.5 }; state.locks[v.id] = false; state.orbits[v.id] = false; });
+
+    let audioCtx = null, autoMix = null, bass = null, drums = null, space = null, drone = null;
+    let clockWorker = null, fallbackTimer = null, nextNoteTime = 0, curStep = 0;
+    let tdBuf = null;
+    const orbRefs = {};
+    let heroCanvas = null, heroCtx = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function updateGravityBadge() {
+      const pct = Math.round(state.gravity * 100);
+      const lbl = pct < -10 ? `GRAVITY · ${pct}%` : (pct > 10 ? `ANTIGRAVITY · +${pct}%` : `تعادل · ${pct}%`);
+      document.getElementById('gravityBadge').textContent = lbl;
+    }
+
+    let audioReady = null;
+    async function initAudio() {
+      // یک‌بار و فقط یک‌بار: دو لمس هم‌زمان دیگر موتور نیمه‌ساخته نمی‌بینند
+      if (!audioReady) audioReady = createAudio().catch(e => { audioReady = null; throw e; });
+      await audioReady;
+      if (audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) {} }
+    }
+    async function createAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      if (audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch (e) {} }
+      const isFileProto = (location.protocol === 'file:');
+
+      autoMix = SP_AUTOMIX.create(audioCtx, { masterVol: state.masterVol ?? 0.82 });
+      tdBuf = new Uint8Array(autoMix.analyser.frequencyBinCount);
+
+      let satNode = null;
+      // Only load external AudioWorklet module when allowed (HTTP/HTTPS or Blob preview)
+      if (audioCtx.audioWorklet && (!isFileProto || window.__GRAVITY_WORKLET_URL)) {
+        try {
+          const src = window.__GRAVITY_WORKLET_URL || './engine/dsp-worklet.js';
+          await audioCtx.audioWorklet.addModule(src);
+          satNode = new AudioWorkletNode(audioCtx, 'gravity-saturator');
+        } catch (err) { satNode = null; }
+      }
+      bass = SP_BASS_ENGINE.create(audioCtx, autoMix.bassIn, satNode);
+      space = SP_SPACE.create(audioCtx, autoMix.fxIn);
+      autoMix.bassIn.connect(space.input);
+      drums = SP_DRUMS.create(audioCtx, autoMix.drumIn, space.drumSend);
+      drone = SP_DRONE.create(audioCtx, autoMix.fxIn, space.input);
+
+      // On file:// browsers silently block relative Workers without throwing synchronously;
+      // use setInterval directly there, and guard onerror everywhere else.
+      if (window.Worker && (!isFileProto || window.__GRAVITY_WORKER_URL)) {
+        try {
+          clockWorker = new Worker(window.__GRAVITY_WORKER_URL || './engine/scheduler-worker.js');
+          clockWorker.onmessage = schedulerTick;
+          clockWorker.onerror = () => {
+            try { clockWorker.terminate(); } catch (e) {}
+            clockWorker = null;
+            if (state.playing && !fallbackTimer) fallbackTimer = setInterval(schedulerTick, 20);
+          };
+        } catch (e) { clockWorker = null; }
+      }
+      syncParams();
+    }
+
+    function syncParams() {
+      if (!audioCtx || !bass || !autoMix) return;
+      const t = audioCtx.currentTime;
+      const v = state.vectors;
+      const g = state.gravity;
+
+      bass.update(v, state.bpm, g, state.fx, state.engine);
+      autoMix.setSweep(v.flow.y, state.fx.drop, state.fx.wash, t);
+
+      const gSub = g < 0 ? Math.abs(g) * 4.5 : -g * 1.5;
+      const gAir = g > 0 ? g * 4.0 : -Math.abs(g) * 1.2;
+      autoMix.subLift.gain.setTargetAtTime(1.2 + gSub, t, 0.05);
+      autoMix.airLift.gain.setTargetAtTime(0.6 + gAir, t, 0.05);
+      autoMix.subTransGain.gain.setTargetAtTime(0.18 + v.sub.y * 0.42, t, 0.05);
+
+      if (space) space.update({ v, bpm: state.bpm, gravity: g, fx: state.fx, delayDiv: state.engine.delayDiv, freeze: state.engine.freeze, t });
+      if (drone) drone.update({ root: state.root, scale: state.scale, level: state.engine.drone, gravity: g, active: state.engine.drone > 0.01, t });
+    }
+
+    function stepDur(i) {
+      const s16 = (60 / state.bpm) / 4;
+      const sw = (state.swing / 100) * s16 * 0.55;
+      return i % 2 === 0 ? s16 + sw : s16 - sw;
+    }
+
+    function scheduleStep(idx, time) {
+      const dur = stepDur(idx);
+      const tScale = state.fx.time ? 0.52 : 1.0;
+      const bDeg = state.bassSeq[idx];
+      if (bDeg !== null && !state.mutes.bass && state.heldNote === null) {
+        bass.trigger({
+          root: state.root, scale: state.scale, deg: bDeg, time, dur,
+          v: state.vectors, gravity: state.gravity, timeScale: tScale,
+          accent: !!state.bassAcc[idx], slide: !!state.bassSlide[idx],
+          model: state.engine.model,
+          fmOverride: state.engine.fmOverride
+        });
+      }
+      ['kick','snare','rim','ch','oh','perc'].forEach(k => {
+        if (state.drumsSeq[k][idx] && !state.mutes[k]) {
+          const vel = (k === 'ch' && idx % 2 === 1) ? 0.62 : (idx % 4 === 0 ? 1.04 : 0.88);
+          drums.trigger(k, time, { kit: state.kit, punch: state.vectors.drums.x, snap: state.vectors.drums.y, hatMix: state.vectors.flow.x, timeScale: tScale, vel });
+          if (k === 'kick') {
+            autoMix.triggerKickPocket(time, state.vectors.drums.x, state.vectors.pump.x);
+            if (window.SP_FX_VISUAL) SP_FX_VISUAL.kick(time);
+            if (drone && state.engine.drone > 0.01) drone.duck(time, 0.42);
+          }
+        }
+      });
+      if (state.engine.fill) {
+        const sub = dur * 0.5;
+        drums.trigger('snare', time, { kit: state.kit, punch: 0.9, snap: 0.85, vel: 0.72 });
+        drums.trigger('ch', time + sub, { kit: state.kit, hatMix: 0.9, vel: 0.85 });
+        if (idx % 4 >= 2) drums.trigger('snare', time + sub, { kit: state.kit, punch: 0.9, snap: 0.9, vel: 0.9 });
+      }
+      const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+      setTimeout(() => { if (state.playing) updatePlayhead(idx); }, delayMs);
+    }
+
+    function schedulerTick() {
+      if (!state.playing || !audioCtx) return;
+      // پس از خواب تب یا قفل صفحه، نت‌های عقب‌افتاده یک‌جا شلیک نشوند
+      if (nextNoteTime < audioCtx.currentTime - 0.1) nextNoteTime = audioCtx.currentTime + 0.04;
+      while (nextNoteTime < audioCtx.currentTime + 0.12) {
+        scheduleStep(curStep, nextNoteTime);
+        nextNoteTime += stepDur(curStep);
+        curStep = (curStep + 1) % 16;
+      }
+    }
+
+    async function togglePlay() {
+      await initAudio();
+      state.playing = !state.playing;
+      const btn = document.getElementById('playBtn'), dot = document.getElementById('beatDot');
+      if (state.playing) {
+        curStep = 0; nextNoteTime = audioCtx.currentTime + 0.04;
+        if (clockWorker) clockWorker.postMessage({ cmd: 'start', interval: 20 });
+        else fallbackTimer = setInterval(schedulerTick, 20);
+        btn.textContent = '■ توقف'; btn.classList.add('active'); dot.classList.add('playing');
+        if (navigator.wakeLock) { try { state.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+      } else {
+        if (clockWorker) clockWorker.postMessage({ cmd: 'stop' });
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+        if (bass) bass.release(state.vectors.pump.z);
+        btn.textContent = '▶ پخش'; btn.classList.remove('active'); dot.classList.remove('playing');
+        updatePlayhead(-1);
+        if (state.wakeLock) { try { await state.wakeLock.release(); state.wakeLock = null; } catch (e) {} }
+      }
+    }
+
+    // --- UI Construction ---
+    function buildControls() {
+      const rSel = document.getElementById('rootSelect');
+      ROOTS.forEach((r, i) => { const o = document.createElement('option'); o.value = i; o.textContent = r; rSel.appendChild(o); });
+      const row = document.getElementById('sceneRow');
+      const SCENE_PAIRS = [
+        ['garage',   'ai_donk'],
+        ['sub808',   'ai_808'],
+        ['reese',    'ai_reese'],
+        ['dub',      'ai_dub'],
+        ['postrock', 'ai_neuro'],
+        ['analog',   'ai_acid'],
+      ];
+      SCENE_PAIRS.forEach(([baseKey, aiKey]) => {
+        const p = SP_SCENES[baseKey]; if (!p) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'scene-pair';
+        const b = document.createElement('button');
+        b.className = 'scene-btn'; b.dataset.scene = baseKey; b.textContent = p.name;
+        b.title = p.name;
+        b.addEventListener('click', async () => { await initAudio(); loadScene(baseKey); });
+        wrap.appendChild(b);
+        if (SP_SCENES[aiKey]) {
+          const ai = document.createElement('button');
+          ai.className = 'scene-ai-btn'; ai.dataset.scene = aiKey; ai.textContent = 'AI';
+          ai.title = `${SP_SCENES[aiKey].name} (بهینه‌شده)`;
+          ai.addEventListener('click', async () => { await initAudio(); loadScene(aiKey); });
+          wrap.appendChild(ai);
+        }
+        row.appendChild(wrap);
+      });
+    }
+
+    function buildOrbitRail() {
+      const rail = document.getElementById('orbitRail'); rail.innerHTML = '';
+      VECTORS.forEach(v => {
+        const tile = document.createElement('article');
+        tile.className = 'orb-tile'; tile.style.setProperty('--vc', v.color);
+        tile.dataset.vid = v.id;
+        tile.innerHTML = `
+          <div class="orb-head">
+            <div class="orb-name"><span class="orb-num">${v.num}</span><span>${v.title}</span></div>
+            <span class="midi-badge hidden" data-midibadge="${v.id}"></span>
+          </div>
+          <div class="orb-pad" tabindex="0" role="slider" aria-label="چاه گرانش ${v.title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <canvas></canvas>
+          </div>
+          <div class="orb-vals">
+            <span>X <b class="ox">50</b></span>
+            <span>Y <b class="oy">50</b></span>
+            <span>Z <b class="oz">50</b></span>
+          </div>
+        `;
+        rail.appendChild(tile);
+
+        const pad = tile.querySelector('.orb-pad'), canvas = pad.querySelector('canvas');
+        tile.addEventListener('click', () => setFocusVec(v.id));
+
+        let pDrag = false;
+        const setXY = e => {
+          const r = pad.getBoundingClientRect();
+          state.vectors[v.id].x = clamp((e.clientX - r.left) / r.width);
+          state.vectors[v.id].y = clamp(1 - (e.clientY - r.top) / r.height);
+          updateVecUI(v.id); syncParams();
+        };
+        pad.addEventListener('pointerdown', async e => {
+          await initAudio(); setFocusVec(v.id);
+          if (midiLearnMode) {
+            const ax = e.shiftKey ? 'y' : 'x';
+            armMidiTarget({ type: 'vec', id: v.id, ax }, tile, `${v.title} (${ax.toUpperCase()})`);
+            return;
+          }
+          pDrag = true; pad.setPointerCapture(e.pointerId); setXY(e);
+        });
+        pad.addEventListener('pointermove', e => { if (pDrag) setXY(e); });
+        pad.addEventListener('pointerup', () => { pDrag = false; });
+        pad.addEventListener('wheel', async e => {
+          e.preventDefault(); await initAudio();
+          state.vectors[v.id].z = clamp(state.vectors[v.id].z - e.deltaY * 0.0012);
+          updateVecUI(v.id); syncParams();
+        }, { passive: false });
+        pad.addEventListener('keydown', async e => {
+          const step = e.altKey ? 0.01 : 0.05;
+          let handled = false;
+          if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            state.vectors[v.id].z = clamp(state.vectors[v.id].z + (e.key === 'ArrowUp' ? step : -step)); handled = true;
+          } else if (e.key === 'ArrowLeft') { state.vectors[v.id].x = clamp(state.vectors[v.id].x - step); handled = true; }
+          else if (e.key === 'ArrowRight') { state.vectors[v.id].x = clamp(state.vectors[v.id].x + step); handled = true; }
+          else if (e.key === 'ArrowUp') { state.vectors[v.id].y = clamp(state.vectors[v.id].y + step); handled = true; }
+          else if (e.key === 'ArrowDown') { state.vectors[v.id].y = clamp(state.vectors[v.id].y - step); handled = true; }
+          if (handled) { e.preventDefault(); await initAudio(); updateVecUI(v.id); syncParams(); }
+        });
+
+        orbRefs[v.id] = {
+          tile, pad, canvas, ctx: canvas.getContext('2d'), color: v.color,
+          ox: tile.querySelector('.ox'), oy: tile.querySelector('.oy'), oz: tile.querySelector('.oz'),
+          badge: tile.querySelector(`[data-midibadge="${v.id}"]`)
+        };
+      });
+    }
+
+    function setFocusVec(id) {
+      const v = VECTORS.find(it => it.id === id); if (!v) return;
+      state.focusedVec = id;
+      Object.entries(orbRefs).forEach(([k, r]) => r.tile.classList.toggle('focused', k === id));
+
+      const card = document.getElementById('inspectorCard');
+      card.style.setProperty('--vc', v.color);
+      document.getElementById('inspNum').textContent = v.num;
+      document.getElementById('inspTitle').textContent = v.title;
+      document.getElementById('hkLblX').textContent = v.xLbl;
+      document.getElementById('hkLblY').textContent = v.yLbl;
+      document.getElementById('hkLblZ').textContent = v.zLbl;
+      document.getElementById('heroAxisHint').textContent = `${v.title} · محور X: ${v.xLbl} · محور Y: ${v.yLbl} · اسکرول: ${v.zLbl}`;
+
+      const oBtn = document.getElementById('inspOrbBtn');
+      const lBtn = document.getElementById('inspLockBtn');
+      oBtn.classList.toggle('active', !!state.orbits[id]); oBtn.setAttribute('aria-pressed', String(!!state.orbits[id]));
+      lBtn.classList.toggle('active', !!state.locks[id]); lBtn.setAttribute('aria-pressed', String(!!state.locks[id]));
+      updateInspectorKnobs();
+    }
+
+    function updateInspectorKnobs() {
+      const id = state.focusedVec;
+      const val = state.vectors[id]; if (!val) return;
+      ['x','y','z'].forEach(ax => {
+        const ring = document.querySelector(`.knob-ring[data-hax="${ax}"]`);
+        if (!ring) return;
+        const pct = Math.round(val[ax] * 100);
+        ring.style.setProperty('--p', (val[ax] * 100).toFixed(1));
+        ring.querySelector('.knob-cap').style.transform = `rotate(${(-135 + val[ax] * 270).toFixed(1)}deg)`;
+        ring.setAttribute('aria-valuenow', String(pct));
+        document.getElementById('hkVal' + ax.toUpperCase()).textContent = pct;
+      });
+    }
+
+    function updateVecUI(id) {
+      const r = orbRefs[id]; if (!r) return;
+      const val = state.vectors[id];
+      r.ox.textContent = Math.round(val.x * 100);
+      r.oy.textContent = Math.round(val.y * 100);
+      r.oz.textContent = Math.round(val.z * 100);
+      r.pad.setAttribute('aria-valuenow', String(Math.round(val.x * 100)));
+      if (id === state.focusedVec) updateInspectorKnobs();
+    }
+
+    function buildSequencer() {
+      const grid = document.getElementById('seqGrid'); grid.innerHTML = '';
+      TRACKS.forEach(tr => {
+        const row = document.createElement('div'); row.className = 'seq-row'; row.style.setProperty('--tc', tr.color);
+        const meta = document.createElement('div'); meta.className = 'track-meta';
+        meta.innerHTML = `<span><span class="track-dot"></span>${tr.name}</span><button class="mute-btn" aria-pressed="false" aria-label="بی‌صدا کردن ${tr.name}">M</button>`;
+        meta.querySelector('.mute-btn').addEventListener('click', e => {
+          state.mutes[tr.id] = !state.mutes[tr.id];
+          e.currentTarget.classList.toggle('muted', state.mutes[tr.id]);
+          e.currentTarget.setAttribute('aria-pressed', String(state.mutes[tr.id]));
+        });
+        row.appendChild(meta);
+        for (let i = 0; i < 16; i++) {
+          const b = document.createElement('button');
+          b.className = 'step-btn' + (i % 4 === 0 ? ' beat-start' : '');
+          b.dataset.track = tr.id; b.dataset.step = i;
+          b.addEventListener('contextmenu', e => { if (tr.id === 'bass') { e.preventDefault(); state.bassSlide[i] = !state.bassSlide[i]; renderSeq(); } });
+          b.addEventListener('click', async e => {
+            await initAudio();
+            if (tr.id === 'bass') {
+              if (e.shiftKey) {
+                state.bassAcc[i] = !state.bassAcc[i];
+                if (state.bassAcc[i]) state.bassSlide[i] = false;
+              } else {
+                const cur = state.bassSeq[i]; state.bassSeq[i] = cur === null ? 0 : (cur < 6 ? cur + 2 : null);
+              }
+            } else {
+              state.drumsSeq[tr.id][i] = state.drumsSeq[tr.id][i] ? 0 : 1;
+              if (state.drumsSeq[tr.id][i]) drums.trigger(tr.id, audioCtx.currentTime, { kit: state.kit });
+            }
+            renderSeq();
+          });
+          row.appendChild(b);
+        }
+        grid.appendChild(row);
+      });
+      renderSeq();
+    }
+
+    function noteName(deg) {
+      const sc = SP_BASS_ENGINE.SCALES[state.scale];
+      return ROOTS[(state.root + sc[deg % sc.length]) % 12];
+    }
+    function renderKeyScale() {
+      const sc = SP_BASS_ENGINE.SCALES[state.scale];
+      PIANO_KEYS.forEach(pk => {
+        const b = document.querySelector(`.bass-key[data-code="${pk.code}"]`); if (!b) return;
+        const rel = (pk.deg - state.root + 24) % 12;
+        b.classList.toggle('in-scale', sc.includes(rel));
+        b.classList.toggle('is-root', rel === 0);
+      });
+    }
+    function renderSeq() {
+      renderKeyScale();
+      document.querySelectorAll('.step-btn').forEach(b => {
+        const t = b.dataset.track, i = Number(b.dataset.step);
+        if (t === 'bass') {
+          const v = state.bassSeq[i];
+          const isAcc = !!state.bassAcc[i] && v !== null;
+          const isSld = !!state.bassSlide[i] && v !== null;
+          b.classList.toggle('on', v !== null); b.classList.toggle('accent', isAcc); b.classList.toggle('slide', isSld);
+          b.textContent = v === null ? '' : noteName(v);
+          b.setAttribute('aria-label', `بیس گام ${i + 1}: ${v === null ? 'خاموش' : 'درجه ' + v}${isAcc ? ' اکسنت' : ''}${isSld ? ' اسلاید' : ''}`);
+        } else {
+          const on = !!state.drumsSeq[t][i];
+          b.classList.toggle('on', on); b.textContent = on ? '●' : '';
+          b.setAttribute('aria-label', `${t} گام ${i + 1}: ${on ? 'روشن' : 'خاموش'}`);
+        }
+      });
+    }
+
+    function updatePlayhead(step) {
+      document.querySelectorAll('.step-btn.playhead').forEach(el => el.classList.remove('playhead'));
+      if (step >= 0) document.querySelectorAll(`.step-btn[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
+    }
+
+    // Real chromatic piano layout (8 white ivory keys + 5 obsidian sharps) mapped by physical e.code
+    const PIANO_KEYS = [
+      { deg: 0, note: 'C',  k: 'Z', code: 'KeyZ', type: 'white' },
+      { deg: 1, note: 'C#', k: 'S', code: 'KeyS', type: 'black', pos: 12.5 },
+      { deg: 2, note: 'D',  k: 'X', code: 'KeyX', type: 'white' },
+      { deg: 3, note: 'D#', k: 'D', code: 'KeyD', type: 'black', pos: 25.0 },
+      { deg: 4, note: 'E',  k: 'C', code: 'KeyC', type: 'white' },
+      { deg: 5, note: 'F',  k: 'V', code: 'KeyV', type: 'white' },
+      { deg: 6, note: 'F#', k: 'G', code: 'KeyG', type: 'black', pos: 50.0 },
+      { deg: 7, note: 'G',  k: 'B', code: 'KeyB', type: 'white' },
+      { deg: 8, note: 'G#', k: 'H', code: 'KeyH', type: 'black', pos: 62.5 },
+      { deg: 9, note: 'A',  k: 'N', code: 'KeyN', type: 'white' },
+      { deg: 10, note: 'A#', k: 'J', code: 'KeyJ', type: 'black', pos: 75.0 },
+      { deg: 11, note: 'B', k: 'M', code: 'KeyM', type: 'white' },
+      { deg: 12, note: 'C+', k: ',', code: 'Comma', type: 'white' }
+    ];
+    function buildKeys() {
+      const el = document.getElementById('liveKeys'); el.innerHTML = '';
+      PIANO_KEYS.forEach(pk => {
+        const b = document.createElement('button');
+        b.className = `bass-key ${pk.type}`;
+        b.dataset.code = pk.code;
+        b.setAttribute('aria-label', `نت ${pk.note} (${pk.k})`);
+        if (pk.type === 'black') b.style.left = pk.pos + '%';
+        b.innerHTML = `<span>${pk.note}</span><small>${pk.k}</small>`;
+        let down = false;
+        b.addEventListener('pointerdown', async e => {
+          e.preventDefault(); e.stopPropagation();
+          down = true; b.setPointerCapture(e.pointerId);
+          await initAudio();
+          if (down) liveOn('k:' + pk.code, 36 + pk.deg, true);
+        });
+        const stopNote = () => { down = false; liveOff('k:' + pk.code); };
+        b.addEventListener('pointerup', stopNote);
+        b.addEventListener('pointercancel', stopNote);
+        b.addEventListener('lostpointercapture', stopNote);
+        el.appendChild(b);
+      });
+    }
+
+    // --- نت‌های زنده (تک‌صدایی با اولویت آخرین نت) ---
+    const held = [];
+    function playLive(n, slide) {
+      bass.trigger({ root: state.root, scale: state.scale, midi: n.midi, time: audioCtx.currentTime, dur: 0.65, v: state.vectors, gravity: state.gravity, isLive: true, accent: n.accent && !slide, slide, model: state.engine.model, fmOverride: state.engine.fmOverride });
+    }
+    function lightKey(id, on) {
+      const b = id.startsWith('k:') && document.querySelector(`.bass-key[data-code="${id.slice(2)}"]`);
+      if (b) b.classList.toggle('active', on);
+    }
+    function liveOn(id, midi, accent) {
+      if (!bass || held.some(n => n.id === id)) return;
+      const n = { id, midi, accent };
+      const legato = held.length > 0;
+      held.push(n); state.heldNote = n.midi; lightKey(id, true); playLive(n, legato);
+    }
+    function liveOff(id) {
+      const i = held.findIndex(n => n.id === id); if (i < 0) return;
+      const wasTop = i === held.length - 1;
+      held.splice(i, 1); lightKey(id, false);
+      if (!held.length) { state.heldNote = null; if (bass) bass.release(state.vectors.pump.z); }
+      else if (wasTop) { state.heldNote = held[held.length - 1].midi; playLive(held[held.length - 1], true); }
+    }
+    function liveOffAll() { held.slice().forEach(n => liveOff(n.id)); }
+
+    function syncEngineUI() {
+      const E = state.engine;
+      document.querySelectorAll('#modelSeg .eng-btn').forEach(b => b.classList.toggle('active', b.dataset.model === E.model));
+      document.querySelectorAll('#satModeSeg .eng-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.sat) === E.satMode));
+      document.querySelectorAll('#fltModeSeg .eng-btn').forEach(b => b.classList.toggle('active', b.dataset.flt === E.fltMode));
+      document.getElementById('formantRange').value = Math.round(E.formant * 100);
+      document.getElementById('chorusRange').value = Math.round(E.chorus * 100);
+      document.getElementById('droneRange').value = Math.round(E.drone * 100);
+      document.getElementById('delayDivSelect').value = E.delayDiv;
+    }
+    function setModel(mKey) {
+      const M = SP_BASS_ENGINE.MODELS[mKey]; if (!M) return;
+      Object.assign(state.engine, { model: mKey, satMode: M.satMode, fltMode: M.flt, formant: M.formant, chorus: M.chorus, fmOverride: null });
+      syncEngineUI();
+    }
+
+    function loadScene(key) {
+      const p = SP_SCENES[key]; if (!p) return;
+      state.bpm = p.bpm; state.swing = p.swing; state.root = p.root; state.scale = p.scale; state.kit = p.kit;
+      state.gravity = p.gravity ?? 0;
+      setModel(p.model || 'reese');
+      state.engine.fmOverride = p.fm ? { ...p.fm } : null;
+      document.getElementById('bpmRange').value = p.bpm; document.getElementById('bpmVal').textContent = p.bpm;
+      document.getElementById('swingRange').value = p.swing; document.getElementById('swingVal').textContent = p.swing + '%';
+      document.getElementById('rootSelect').value = p.root;
+      document.getElementById('scaleSelect').value = p.scale;
+      document.getElementById('kitSelect').value = p.kit;
+      document.getElementById('gravityRange').value = Math.round(state.gravity * 100);
+      document.getElementById('activeSceneLbl').textContent = p.name;
+      updateGravityBadge();
+      VECTORS.forEach(v => {
+        const arr = p.vecs && p.vecs[v.id];
+        if (Array.isArray(arr)) state.vectors[v.id] = { x: arr[0], y: arr[1], z: arr[2] };
+        else if (arr && typeof arr === 'object') state.vectors[v.id] = { x: arr.x, y: arr.y, z: arr.z };
+        updateVecUI(v.id);
+      });
+      state.bassSeq = [...p.bass];
+      state.bassAcc = p.bass.map((v, i) => v !== null && (i === 0 || i === 10));
+      state.bassSlide = p.bass.map((v, i) => v !== null && (i === 6 || i === 14));
+      ['kick','snare','rim','ch','oh','perc'].forEach(k => state.drumsSeq[k] = [...p.drums[k]]);
+      renderSeq();
+      document.querySelectorAll('.scene-btn, .scene-ai-btn').forEach(b => b.classList.toggle('active', b.dataset.scene === key));
+      syncParams();
+    }
+
+    function resizeAll() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (heroCanvas) {
+        const w = heroCanvas.parentElement.clientWidth, h = heroCanvas.parentElement.clientHeight;
+        if (w && h) {
+          heroCanvas.width = Math.floor(w * dpr); heroCanvas.height = Math.floor(h * dpr);
+          heroCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+      VECTORS.forEach(v => {
+        const r = orbRefs[v.id]; if (!r) return;
+        const w = r.pad.clientWidth, h = r.pad.clientHeight;
+        if (w && h) {
+          r.canvas.width = Math.floor(w * dpr); r.canvas.height = Math.floor(h * dpr);
+          r.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      });
+    }
+
+    let animT = 0;
+    function renderLoop() {
+      animT += 0.016;
+      if (autoMix && tdBuf) {
+        autoMix.analyser.getByteTimeDomainData(tdBuf);
+        let sum = 0;
+        for (let i = 0; i < tdBuf.length; i++) { const d = (tdBuf[i] - 128) / 128; sum += d * d; }
+        state.energy = state.energy * 0.78 + Math.min(1, Math.sqrt(sum / tdBuf.length) * 4.2) * 0.22;
+      } else { state.energy *= 0.9; }
+
+      // Update orbits
+      let moved = false;
+      VECTORS.forEach((v, idx) => {
+        const val = state.vectors[v.id];
+        if (state.orbits[v.id]) {
+          const sp = 0.65 + (idx % 3) * 0.22;
+          val.x = clamp(0.5 + Math.cos(animT * sp + idx) * 0.34);
+          val.y = clamp(0.5 + Math.sin(animT * sp * 1.15 + idx) * 0.32);
+          updateVecUI(v.id);
+          moved = true;
+        }
+        const r = orbRefs[v.id];
+        const w = r.pad.clientWidth, h = r.pad.clientHeight;
+        if (w && h) SP_WELL_UI.drawWell(r.ctx, w, h, val, r.color, state.gravity, animT, state.energy, state.orbits[v.id]);
+      });
+
+      // Draw Centerpiece Hero Gravity Well
+      if (heroCanvas && heroCtx) {
+        const hw = heroCanvas.parentElement.clientWidth, hh = heroCanvas.parentElement.clientHeight;
+        const fv = VECTORS.find(x => x.id === state.focusedVec) || VECTORS[0];
+        const gTag = state.gravity > 0.1 ? 'ANTIGRAVITY CONE' : (state.gravity < -0.1 ? 'GRAVITY WELL' : 'EQUILIBRIUM');
+        if (hw && hh) {
+          SP_WELL_UI.drawHeroWell(
+            heroCtx, hw, hh, state.vectors[fv.id], fv.color, state.gravity,
+            animT, state.energy, state.orbits[fv.id], tdBuf,
+            `${fv.num}. ${fv.title}`, gTag
+          );
+        }
+      }
+
+      if (audioCtx && (moved || state.fx.breathe)) syncParams();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // --- Persistent Web MIDI Learn ---
+    const MIDI_STORE_KEY = 'sp_gravity_midi_map_v1';
+    let midiLearnMode = false, midiLearnTarget = null, midiLearnEl = null, midiMap = {};
+    try { midiMap = JSON.parse(localStorage.getItem(MIDI_STORE_KEY) || '{}') || {}; } catch (e) { midiMap = {}; }
+
+    function saveMidiMap() {
+      try { localStorage.setItem(MIDI_STORE_KEY, JSON.stringify(midiMap)); } catch (e) {}
+      renderMidiBadges();
+    }
+    function renderMidiBadges() {
+      VECTORS.forEach(v => {
+        const r = orbRefs[v.id]; if (!r || !r.badge) return;
+        const ccs = Object.entries(midiMap).filter(([, t]) => t && t.type === 'vec' && t.id === v.id).map(([cc, t]) => `${t.ax.toUpperCase()}:${cc}`);
+        if (ccs.length) { r.badge.textContent = 'CC ' + ccs.join(' '); r.badge.classList.remove('hidden'); }
+        else { r.badge.classList.add('hidden'); }
+      });
+    }
+    function clearMidiLearnTarget() {
+      if (midiLearnEl) { midiLearnEl.classList.remove('midi-learning'); midiLearnEl = null; }
+      midiLearnTarget = null;
+    }
+    function armMidiTarget(target, el, label) {
+      clearMidiLearnTarget(); midiLearnTarget = target; midiLearnEl = el;
+      el.classList.add('midi-learning');
+      toast(`MIDI Learn: یک ناب کنترلر را برای «${label}» بچرخان`);
+    }
+    function setMidiLearnMode(on) {
+      midiLearnMode = !!on;
+      const btn = document.getElementById('midiLearnBtn');
+      if (btn) { btn.classList.toggle('active', midiLearnMode); btn.setAttribute('aria-pressed', String(midiLearnMode)); }
+      if (!midiLearnMode) clearMidiLearnTarget();
+      else toast('حالت Learn فعال شد — روی یک ناب، چاه یا اسلایدر گرانش کلیک کن');
+    }
+    function applyMidiCC(cc, norm) {
+      if (midiLearnMode && midiLearnTarget) {
+        midiMap[String(cc)] = midiLearnTarget; saveMidiMap();
+        const t = midiLearnTarget; clearMidiLearnTarget(); setMidiLearnMode(false);
+        toast(`CC ${cc} به ${t.type === 'gravity' ? 'گرانش' : t.id.toUpperCase() + '.' + t.ax.toUpperCase()} متصل شد`);
+      }
+      const mapped = midiMap[String(cc)];
+      // پدال‌ها و پیام‌های سیستمی نباید ناخواسته صدا را تغییر دهند
+      if (!mapped && ((cc >= 64 && cc <= 69) || cc >= 120)) return;
+      if (mapped) {
+        if (mapped.type === 'gravity') {
+          state.gravity = norm * 2 - 1;
+          document.getElementById('gravityRange').value = Math.round(state.gravity * 100);
+          updateGravityBadge();
+        } else if (mapped.type === 'vec' && state.vectors[mapped.id]) {
+          state.vectors[mapped.id][mapped.ax] = clamp(norm);
+          updateVecUI(mapped.id);
+        }
+        syncParams(); return;
+      }
+      if (cc % 8 === 0) state.vectors.sub.x = norm;
+      else if (cc % 8 === 1) state.vectors.sub.y = norm;
+      else if (cc % 8 === 2) state.vectors.warm.x = norm;
+      else if (cc % 8 === 3) state.vectors.warm.y = norm;
+      else if (cc % 8 === 4) state.vectors.harm.z = norm;
+      else if (cc % 8 === 5) state.vectors.space.x = norm;
+      else if (cc % 8 === 6) state.vectors.wob.x = norm;
+      else { state.gravity = norm * 2 - 1; document.getElementById('gravityRange').value = Math.round(state.gravity * 100); }
+      VECTORS.forEach(v => updateVecUI(v.id)); updateGravityBadge(); syncParams();
+    }
+
+    function applyBassModel(mKey, regenPattern = true) {
+      const M = SP_BASS_ENGINE.MODELS[mKey]; if (!M) return;
+      setModel(mKey);
+      if (regenPattern) {
+        const pat = SP_BASS_ENGINE.generatePattern(mKey);
+        state.bassSeq = pat.seq; state.bassAcc = pat.acc; state.bassSlide = pat.sld;
+        renderSeq();
+      }
+      syncParams(); toast(`مدل بیس: ${M.name}`);
+    }
+
+    function bindEvents() {
+      heroCanvas = document.getElementById('heroCanvas');
+      heroCtx = heroCanvas.getContext('2d');
+      const heroPad = document.getElementById('heroPad');
+
+      let hDrag = false;
+      const setHeroXY = e => {
+        const r = heroPad.getBoundingClientRect();
+        const id = state.focusedVec;
+        state.vectors[id].x = clamp((e.clientX - r.left) / r.width);
+        state.vectors[id].y = clamp(1 - (e.clientY - r.top) / r.height);
+        updateVecUI(id); syncParams();
+      };
+      heroPad.addEventListener('pointerdown', async e => {
+        await initAudio();
+        if (midiLearnMode) { const ax = e.shiftKey ? 'y' : 'x', id = state.focusedVec; armMidiTarget({ type: 'vec', id, ax }, document.querySelector(`.orb-tile[data-vid="${id}"]`), `${id.toUpperCase()} (${ax.toUpperCase()})`); return; }
+        hDrag = true; heroPad.setPointerCapture(e.pointerId); setHeroXY(e);
+      });
+      heroPad.addEventListener('pointermove', e => { if (hDrag) setHeroXY(e); });
+      heroPad.addEventListener('pointerup', () => { hDrag = false; });
+      heroPad.addEventListener('wheel', async e => {
+        e.preventDefault(); await initAudio();
+        const id = state.focusedVec;
+        state.vectors[id].z = clamp(state.vectors[id].z - e.deltaY * 0.0012);
+        updateVecUI(id); syncParams();
+      }, { passive: false });
+      heroPad.addEventListener('keydown', async e => {
+        const id = state.focusedVec, step = e.altKey ? 0.01 : 0.05;
+        let ok = false;
+        if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { state.vectors[id].z = clamp(state.vectors[id].z + (e.key === 'ArrowUp' ? step : -step)); ok = true; }
+        else if (e.key === 'ArrowLeft') { state.vectors[id].x = clamp(state.vectors[id].x - step); ok = true; }
+        else if (e.key === 'ArrowRight') { state.vectors[id].x = clamp(state.vectors[id].x + step); ok = true; }
+        else if (e.key === 'ArrowUp') { state.vectors[id].y = clamp(state.vectors[id].y + step); ok = true; }
+        else if (e.key === 'ArrowDown') { state.vectors[id].y = clamp(state.vectors[id].y - step); ok = true; }
+        if (ok) { e.preventDefault(); await initAudio(); updateVecUI(id); syncParams(); }
+      });
+
+      // Hero Inspector Knobs
+      document.querySelectorAll('.knob-ring[data-hax]').forEach(ring => {
+        const ax = ring.dataset.hax;
+        let drag = false, sy = 0, sv = 0;
+        ring.addEventListener('pointerdown', async e => {
+          await initAudio();
+          const id = state.focusedVec;
+          if (midiLearnMode) { armMidiTarget({ type: 'vec', id, ax }, ring, `${id.toUpperCase()} (${ax.toUpperCase()})`); return; }
+          drag = true; sy = e.clientY; sv = state.vectors[id][ax]; ring.setPointerCapture(e.pointerId);
+        });
+        ring.addEventListener('pointermove', e => {
+          if (!drag) return;
+          const id = state.focusedVec;
+          state.vectors[id][ax] = clamp(sv + (sy - e.clientY) / 120);
+          updateVecUI(id); syncParams();
+        });
+        ring.addEventListener('pointerup', () => { drag = false; });
+        ring.addEventListener('dblclick', async () => { await initAudio(); state.vectors[state.focusedVec][ax] = 0.5; updateVecUI(state.focusedVec); syncParams(); });
+        ring.addEventListener('keydown', async e => {
+          const step = e.shiftKey ? 0.01 : 0.05;
+          const d = (e.key === 'ArrowUp' || e.key === 'ArrowRight') ? step : ((e.key === 'ArrowDown' || e.key === 'ArrowLeft') ? -step : 0);
+          if (d !== 0) { e.preventDefault(); await initAudio(); state.vectors[state.focusedVec][ax] = clamp(state.vectors[state.focusedVec][ax] + d); updateVecUI(state.focusedVec); syncParams(); }
+        });
+      });
+
+      document.getElementById('inspOrbBtn').addEventListener('click', e => {
+        const id = state.focusedVec; state.orbits[id] = !state.orbits[id];
+        e.currentTarget.classList.toggle('active', state.orbits[id]); e.currentTarget.setAttribute('aria-pressed', String(state.orbits[id]));
+      });
+      document.getElementById('inspLockBtn').addEventListener('click', e => {
+        const id = state.focusedVec; state.locks[id] = !state.locks[id];
+        e.currentTarget.classList.toggle('active', state.locks[id]); e.currentTarget.setAttribute('aria-pressed', String(state.locks[id]));
+      });
+
+      document.getElementById('playBtn').addEventListener('click', togglePlay);
+      document.getElementById('bpmRange').addEventListener('input', e => { state.bpm = Number(e.target.value); document.getElementById('bpmVal').textContent = state.bpm; syncParams(); });
+      document.getElementById('swingRange').addEventListener('input', e => { state.swing = Number(e.target.value); document.getElementById('swingVal').textContent = state.swing + '%'; });
+      document.getElementById('rootSelect').addEventListener('change', e => { state.root = Number(e.target.value); renderSeq(); syncParams(); });
+      document.getElementById('scaleSelect').addEventListener('change', e => { state.scale = e.target.value; renderSeq(); syncParams(); });
+      document.getElementById('kitSelect').addEventListener('change', e => { state.kit = e.target.value; });
+      document.getElementById('gravityRange').addEventListener('pointerdown', e => { if (midiLearnMode) armMidiTarget({ type: 'gravity' }, e.currentTarget, 'محور گرانش'); });
+      document.getElementById('gravityRange').addEventListener('input', async e => { await initAudio(); state.gravity = Number(e.target.value) / 100; updateGravityBadge(); syncParams(); });
+      document.getElementById('gravityZeroBtn').addEventListener('click', async () => { await initAudio(); state.gravity = 0; document.getElementById('gravityRange').value = 0; updateGravityBadge(); syncParams(); });
+      document.getElementById('orbitAllBtn').addEventListener('click', async e => { const el_ = e.currentTarget;
+        await initAudio();
+        const anyOff = VECTORS.some(v => !state.orbits[v.id]);
+        VECTORS.forEach(v => { state.orbits[v.id] = anyOff; });
+        el_.classList.toggle('active', anyOff);
+        el_.setAttribute('aria-pressed', String(anyOff));
+        const oBtn = document.getElementById('inspOrbBtn');
+        if (oBtn) { oBtn.classList.toggle('active', anyOff); oBtn.setAttribute('aria-pressed', String(anyOff)); }
+        toast(anyOff ? '◎ تمام مدارها روشن شد' : 'تمام مدارها متوقف شد');
+      });
+      document.getElementById('diceBtn').addEventListener('click', async () => {
+        await initAudio();
+        if (window.SP_SMART_DICE) {
+          const allModels = Object.keys(SP_SMART_DICE.BANK);
+          const otherModels = allModels.filter(m => m !== state.engine.model);
+          const chosenModel = otherModels[Math.floor(Math.random() * otherModels.length)] || state.engine.model;
+          const res = SP_SMART_DICE.generate({
+            model: chosenModel,
+            gravity: state.gravity,
+            currentVecs: state.vectors,
+            locks: state.locks,
+            mutation: 0.14,
+          });
+          // Apply real discovered FM parameters & bass model so change is unmistakably audible!
+          setModel(chosenModel);
+          state.engine.fmOverride = res.fm ? { ...res.fm } : null;
+          // Fresh bass pattern matching the chosen model
+          const pat = SP_BASS_ENGINE.generatePattern(chosenModel);
+          state.bassSeq = pat.seq; state.bassAcc = pat.acc; state.bassSlide = pat.sld;
+          renderSeq();
+          // Shift gravity toward the anchor model's character
+          const anchor = (SP_SMART_DICE.BANK[chosenModel] || []).find(e => e.id === res.anchorId);
+          if (anchor && typeof anchor.gravity === 'number') {
+            state.gravity = anchor.gravity;
+            document.getElementById('gravityRange').value = Math.round(state.gravity * 100);
+            updateGravityBadge();
+          }
+          SP_SMART_DICE.animateTo({
+            state,
+            targetVecs: res.vecs,
+            durationMs: 280,
+            onFrame: () => {
+              VECTORS.forEach(v => updateVecUI(v.id));
+              syncParams();
+            },
+          });
+          const fmInfo = res.fm ? `FM ${res.fm.fmRatio}×/${Math.round(res.fm.fmPeak)}Hz` : '';
+          toast(`🎲 ${res.label} · ${fmInfo} · امتیاز ${Math.round(res.score * 100)}%`);
+        } else {
+          VECTORS.forEach(v => { if (!state.locks[v.id]) { state.vectors[v.id] = { x: clamp(0.18 + Math.random()*0.7), y: clamp(0.16 + Math.random()*0.7), z: clamp(0.2 + Math.random()*0.7) }; updateVecUI(v.id); } });
+          syncParams(); toast('میدان گرانش تازه شد');
+        }
+      });
+      document.getElementById('bassDiceBtn').addEventListener('click', () => {
+        const pat = SP_BASS_ENGINE.generatePattern(state.engine.model);
+        state.bassSeq = pat.seq; state.bassAcc = pat.acc; state.bassSlide = pat.sld;
+        renderSeq(); toast(`الگوی جدید برای ${SP_BASS_ENGINE.MODELS[state.engine.model].name}`);
+      });
+      document.getElementById('drumDiceBtn').addEventListener('click', () => {
+        const k = state.kit;
+        state.drumsSeq.kick = Array.from({ length: 16 }, (_, i) => (i === 0 || (k === 'garage' && i === 10) || (k === 'dub' && i % 4 === 0) || (k === 'break' && (i === 10 || i === 14)) || (k === 'hiphop' && (i === 6 || i === 10))) ? 1 : (Math.random() < 0.08 ? 1 : 0));
+        state.drumsSeq.snare = Array.from({ length: 16 }, (_, i) => (i === 4 || i === 12 || (k === 'break' && i === 7 && Math.random() < 0.5)) ? 1 : 0);
+        state.drumsSeq.rim = Array.from({ length: 16 }, (_, i) => (i === 7 || i === 14) ? (Math.random() < 0.75 ? 1 : 0) : 0);
+        state.drumsSeq.ch = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 || Math.random() < 0.45) ? 1 : 0);
+        state.drumsSeq.oh = Array.from({ length: 16 }, (_, i) => (i === 2 || i === 6 || i === 10 || i === 14) && Math.random() < 0.55 ? 1 : 0);
+        state.drumsSeq.perc = Array.from({ length: 16 }, () => Math.random() < 0.16 ? 1 : 0);
+        renderSeq();
+      });
+
+      [['fxDrop','drop'],['fxTime','time'],['fxWash','wash'],['fxPulse','breathe']].forEach(([id, key]) => {
+        const el = document.getElementById(id); el.setAttribute('aria-pressed', 'false');
+        el.addEventListener('click', async e => { const el_ = e.currentTarget; await initAudio(); state.fx[key] = !state.fx[key]; el_.classList.toggle('active', state.fx[key]); el_.setAttribute('aria-pressed', String(state.fx[key])); syncParams(); });
+      });
+
+      document.getElementById('tabSeq').addEventListener('click', e => { e.currentTarget.classList.add('active'); document.getElementById('tabKeys').classList.remove('active'); document.getElementById('seqPanel').classList.remove('hidden'); document.getElementById('keysPanel').classList.add('hidden'); });
+      document.getElementById('tabKeys').addEventListener('click', e => { e.currentTarget.classList.add('active'); document.getElementById('tabSeq').classList.remove('active'); document.getElementById('keysPanel').classList.remove('hidden'); document.getElementById('seqPanel').classList.add('hidden'); });
+
+      // Deep Engine Strip bindings
+      document.querySelectorAll('#modelSeg .eng-btn').forEach(btn => btn.addEventListener('click', async e => { const el_ = e.currentTarget; await initAudio(); applyBassModel(el_.dataset.model, true); }));
+      document.querySelectorAll('#satModeSeg .eng-btn').forEach(btn => btn.addEventListener('click', async e => { const el_ = e.currentTarget;
+        await initAudio(); state.engine.satMode = Number(el_.dataset.sat);
+        document.querySelectorAll('#satModeSeg .eng-btn').forEach(b => b.classList.toggle('active', b === el_));
+        syncParams();
+      }));
+      document.querySelectorAll('#fltModeSeg .eng-btn').forEach(btn => btn.addEventListener('click', async e => { const el_ = e.currentTarget;
+        await initAudio(); state.engine.fltMode = el_.dataset.flt;
+        document.querySelectorAll('#fltModeSeg .eng-btn').forEach(b => b.classList.toggle('active', b === el_));
+        syncParams();
+      }));
+      document.getElementById('formantRange').addEventListener('input', async e => { await initAudio(); state.engine.formant = Number(e.target.value) / 100; syncParams(); });
+      document.getElementById('chorusRange').addEventListener('input', async e => { await initAudio(); state.engine.chorus = Number(e.target.value) / 100; syncParams(); });
+      document.getElementById('delayDivSelect').addEventListener('change', async e => { await initAudio(); state.engine.delayDiv = e.target.value; syncParams(); });
+      document.getElementById('freezeBtn').addEventListener('click', async e => { const el_ = e.currentTarget;
+        await initAudio(); state.engine.freeze = !state.engine.freeze;
+        el_.classList.toggle('active', state.engine.freeze); el_.setAttribute('aria-pressed', String(state.engine.freeze));
+        syncParams();
+      });
+      document.getElementById('droneRange').addEventListener('input', async e => { await initAudio(); state.engine.drone = Number(e.target.value) / 100; syncParams(); });
+      const fillBtn = document.getElementById('fillBtn');
+      const setFill = on => { state.engine.fill = !!on; fillBtn.classList.toggle('active', state.engine.fill); fillBtn.setAttribute('aria-pressed', String(state.engine.fill)); };
+      fillBtn.addEventListener('pointerdown', e => { fillBtn.setPointerCapture(e.pointerId); setFill(true); initAudio(); });
+      fillBtn.addEventListener('pointerup', () => setFill(false));
+      fillBtn.addEventListener('pointercancel', () => setFill(false));
+
+      // MIDI Learn & Connect
+      document.getElementById('midiLearnBtn').addEventListener('click', () => setMidiLearnMode(!midiLearnMode));
+      document.getElementById('midiLearnBtn').addEventListener('contextmenu', e => { e.preventDefault(); midiMap = {}; saveMidiMap(); toast('نگاشت‌های MIDI پاک شد'); });
+      document.getElementById('midiBtn').addEventListener('click', async () => {
+        await initAudio();
+        if (!navigator.requestMIDIAccess) { toast('مرورگر از Web MIDI پشتیبانی نمی‌کند'); return; }
+        try {
+          const access = await navigator.requestMIDIAccess();
+          const onMsg = msg => {
+            const [st, d1, d2] = msg.data, cmd = st & 0xf0;
+            if (cmd === 0x90 && d2 > 0) {
+              let note = d1; while (note > 55) note -= 12; while (note < 24) note += 12;
+              liveOn('m:' + d1, note, d2 > 100);
+            }
+            else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) liveOff('m:' + d1);
+            else if (cmd === 0xb0) applyMidiCC(d1, d2 / 127);
+          };
+          const bindInputs = () => { let n = 0; access.inputs.forEach(inp => { n++; inp.onmidimessage = onMsg; }); return n; };
+          access.onstatechange = () => { liveOffAll(); bindInputs(); };
+          const n = bindInputs();
+          toast(n ? `🎹 ${n} کنترلر MIDI متصل شد` : 'کنترلر MIDI پیدا نشد — وصلش کنید، خودکار شناخته می‌شود');
+        } catch (err) { toast('دسترسی MIDI رد شد'); }
+      });
+
+      // Full-State Snapshot Morph A <-> B (vecs + gravity + model + FM + engine params)
+      const captureSnap = () => {
+        const vecs = {};
+        VECTORS.forEach(v => vecs[v.id] = { ...state.vectors[v.id] });
+        return {
+          vecs,
+          gravity: state.gravity,
+          model: state.engine.model,
+          fmOverride: state.engine.fmOverride ? { ...state.engine.fmOverride } : null,
+          formant: state.engine.formant,
+          chorus: state.engine.chorus,
+          drone: state.engine.drone,
+          satMode: state.engine.satMode,
+          fltMode: state.engine.fltMode,
+        };
+      };
+      const sA = document.getElementById('snapSaveA'), sB = document.getElementById('snapSaveB'), mSl = document.getElementById('morphSlider');
+      sA.addEventListener('click', () => {
+        state.snapA = captureSnap();
+        sA.classList.add('active');
+        toast(`A ثبت شد · ${state.snapA.model.toUpperCase()} · گرانش ${Math.round(state.snapA.gravity * 100)}%`);
+      });
+      sB.addEventListener('click', () => {
+        state.snapB = captureSnap();
+        sB.classList.add('active');
+        toast(`B ثبت شد · ${state.snapB.model.toUpperCase()} · گرانش ${Math.round(state.snapB.gravity * 100)}%`);
+      });
+      mSl.addEventListener('input', async e => {
+        await initAudio();
+        if (!state.snapA) { toast('اول دکمهٔ ثبت A را بزنید'); return; }
+        if (!state.snapB) { toast('اول دکمهٔ ثبت B را هم بزنید'); return; }
+        // Pause active orbits so renderLoop does not overwrite morphed vectors!
+        let pausedOrbit = false;
+        VECTORS.forEach(v => {
+          if (state.orbits[v.id]) { state.orbits[v.id] = false; pausedOrbit = true; }
+        });
+        if (pausedOrbit) {
+          const oAll = document.getElementById('orbitAllBtn');
+          if (oAll) { oAll.classList.remove('active'); oAll.setAttribute('aria-pressed', 'false'); }
+          const iOrb = document.getElementById('inspOrbBtn');
+          if (iOrb) { iOrb.classList.remove('active'); iOrb.setAttribute('aria-pressed', 'false'); }
+          document.querySelectorAll('.orbit-mini-orb').forEach(el => el.classList.remove('active'));
+        }
+        const t = Number(e.target.value) / 100;
+        const A = state.snapA, B = state.snapB;
+        const lerp = (x, y) => x + (y - x) * t;
+        VECTORS.forEach(v => {
+          const a = A.vecs[v.id], b = B.vecs[v.id];
+          state.vectors[v.id] = { x: lerp(a.x, b.x), y: lerp(a.y, b.y), z: lerp(a.z, b.z) };
+          updateVecUI(v.id);
+        });
+        state.gravity = lerp(A.gravity, B.gravity);
+        document.getElementById('gravityRange').value = Math.round(state.gravity * 100);
+        updateGravityBadge();
+        state.engine.formant = lerp(A.formant, B.formant);
+        state.engine.chorus = lerp(A.chorus, B.chorus);
+        state.engine.drone = lerp(A.drone, B.drone);
+        const pick = t < 0.5 ? A : B;
+        state.engine.model = pick.model;
+        state.engine.satMode = pick.satMode;
+        state.engine.fltMode = pick.fltMode;
+        if (A.fmOverride && B.fmOverride) {
+          state.engine.fmOverride = {
+            fmRatio: pick.fmOverride.fmRatio,
+            fmPeak: lerp(A.fmOverride.fmPeak, B.fmOverride.fmPeak),
+            fmDecay: lerp(A.fmOverride.fmDecay, B.fmOverride.fmDecay),
+          };
+        } else {
+          state.engine.fmOverride = pick.fmOverride ? { ...pick.fmOverride } : null;
+        }
+        syncEngineUI();
+        syncParams();
+      });
+
+      // Global Shortcuts + Physical e.code Live Bass Piano (works on BOTH Persian & English layouts!)
+      const codeMap = {}; PIANO_KEYS.forEach(pk => codeMap[pk.code] = pk);
+      const downCodes = new Set();
+      window.addEventListener('keydown', async e => {
+        const tg = e.target;
+        if (tg.tagName === 'SELECT' || tg.tagName === 'TEXTAREA' || (tg.tagName === 'INPUT' && tg.type !== 'range')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) togglePlay(); return; }
+        if (e.key === 'Escape' && midiLearnMode) { setMidiLearnMode(false); toast('MIDI Learn لغو شد'); return; }
+        const digit = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); // روی چیدمان فارسی هم کار می‌کند
+        if (digit) {
+          const keys = Object.keys(SP_SCENES), idx = Number(digit[1]) - 1;
+          if (keys[idx]) { await initAudio(); loadScene(keys[idx]); toast(`صحنه: ${SP_SCENES[keys[idx]].name}`); }
+          return;
+        }
+        if (e.shiftKey && e.code === 'KeyG') {
+          e.preventDefault(); await initAudio();
+          state.gravity = state.gravity < -0.2 ? 0 : (state.gravity < 0.2 ? 0.85 : -0.85);
+          document.getElementById('gravityRange').value = Math.round(state.gravity * 100);
+          updateGravityBadge(); syncParams(); return;
+        }
+        if (e.shiftKey && e.code === 'KeyR') { e.preventDefault(); document.getElementById('diceBtn').click(); return; }
+        if (e.shiftKey && e.code === 'KeyO') { e.preventDefault(); document.getElementById('orbitAllBtn').click(); return; }
+        const pk = codeMap[e.code];
+        if (!e.repeat && pk && !e.shiftKey) {
+          downCodes.add(pk.code);
+          await initAudio();
+          if (downCodes.has(pk.code)) liveOn('k:' + pk.code, 36 + pk.deg, true);
+        }
+      });
+      window.addEventListener('keyup', e => {
+        const pk = codeMap[e.code];
+        if (pk) { downCodes.delete(pk.code); liveOff('k:' + pk.code); }
+      });
+      // با رفتن فوکوس از پنجره هیچ نتی گیر نکند
+      window.addEventListener('blur', () => { downCodes.clear(); liveOffAll(); });
+
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible' && state.playing && navigator.wakeLock) {
+          try { state.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+        }
+      });
+      window.addEventListener('resize', resizeAll);
+    }
+
+
+    // === Big Master Volume Knob (drag / wheel / dblclick / keyboard) ===
+    function setMasterVol(v) {
+      const clamped = Math.max(0, Math.min(1.2, v));
+      state.masterVol = clamped;
+      const pct = Math.round(clamped * 100);
+      const norm = clamped / 1.2; // 0..1 across 270 deg sweep
+      const deg = -135 + norm * 270;
+      const arcPct = (norm * 75).toFixed(2) + '%';
+      const knob = document.getElementById('masterVolKnob');
+      const valEl = document.getElementById('masterVolVal');
+      if (knob) {
+        knob.style.setProperty('--vol-deg', deg.toFixed(1) + 'deg');
+        knob.style.setProperty('--vol-pct', arcPct);
+        knob.setAttribute('aria-valuenow', String(pct));
+      }
+      if (valEl) valEl.textContent = pct + '%';
+      if (autoMix && autoMix.masterOut && audioCtx) {
+        autoMix.masterOut.gain.setTargetAtTime(clamped, audioCtx.currentTime, 0.02);
+      }
+    }
+    function bindMasterVolKnob() {
+      const knob = document.getElementById('masterVolKnob');
+      if (!knob) return;
+      setMasterVol(state.masterVol ?? 0.82);
+      let dragging = false, startY = 0, startVol = 0.82;
+      knob.addEventListener('pointerdown', e => {
+        dragging = true; startY = e.clientY; startVol = state.masterVol ?? 0.82;
+        knob.setPointerCapture(e.pointerId);
+      });
+      knob.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        setMasterVol(startVol + (startY - e.clientY) / 140);
+      });
+      const end = () => { dragging = false; };
+      knob.addEventListener('pointerup', end);
+      knob.addEventListener('pointercancel', end);
+      knob.addEventListener('wheel', e => {
+        e.preventDefault();
+        setMasterVol((state.masterVol ?? 0.82) + (e.deltaY < 0 ? 0.04 : -0.04));
+      }, { passive: false });
+      knob.addEventListener('dblclick', () => { setMasterVol(0.82); toast('ولوم اصلی: 82%'); });
+      knob.addEventListener('keydown', e => {
+        const step = e.altKey ? 0.01 : 0.05;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setMasterVol((state.masterVol ?? 0.82) + step); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setMasterVol((state.masterVol ?? 0.82) - step); }
+      });
+    }
+
+
+    // === Contextual Smart Hint Bar (hover + focus descriptions for every control) ===
+    function bindSmartHints() {
+      const bar = document.getElementById('smartHint');
+      if (!bar) return;
+      const DEFAULT_HINT = '💡 روی هر دکمه، اسلایدر یا ناب بایستید تا توضیح کوتاه عملکردش این‌جا نمایش داده شود.';
+      const TIPS = {
+        playBtn:       'پخش / توقف (Space): شروع یا متوقف کردن سکوئنسر زنده.',
+        bpmRange:      'BPM (سرعت): سرعت ضرب آهنگ بر حسب ضرب در دقیقه (Tempo).',
+        swingRange:    'سویینگ (Swing): ضرب‌های زوج را کمی با تأخیر می‌زند تا حس گروو، تاب و لنگان‌شدن ایجاد شود.',
+        rootSelect:    'نت ریشه (Root): تونیک یا نت پایهٔ بیس و گام موسیقی.',
+        scaleSelect:   'گام (Scale): فواصل مجاز ملودی بیس (مثل مینور، فریجین دارک یا دورین گاراژ).',
+        kitSelect:     'درام‌کیت: تعویض جنس صدای کیک، اسنیر، ریم و های‌هت.',
+        orbitAllBtn:   'مدار همه (Shift+O): روشن/خاموش کردن حرکت خودکار کره‌ها روی هر ۸ چاه گرانش.',
+        diceBtn:       'تاس هوشمند (Shift+R): پرش به یک پچ بهینهٔ تازه با تغییر مدل بیس، نسبت/پیک FM، گرانش و الگو.',
+        midiBtn:       'MIDI: اتصال کنترلر/کیبورد فیزیکی USB-MIDI (در Chrome/Edge و HTTPS کار می‌کند؛ بدون دستگاه متصل خروجی ندارد).',
+        midiLearnBtn:  'MIDI Learn: دکمه را روشن کنید، روی یک ناب یا چاه کلیک کنید، بعد ناب کنترلر MIDI را بچرخانید تا جفت شوند.',
+        gravityRange:  'گرانش ↔ پادگرانش (Shift+G): چپ = سنگین، مونو و تاریک | وسط (۰٪) = تعادل | راست = معلق، باز و کیهانی.',
+        gravityZeroBtn:'صفرکردن گرانش: بازگرداندن سریع اسلایدر گرانش به تعادل (۰٪).',
+        snapSaveA:     'ثبت A: وضعیت فعلی تمام ۸ چاه گرانش را به‌عنوان نقطهٔ شروع (A) ذخیره می‌کند.',
+        snapSaveB:     'ثبت B: وضعیت فعلی را به‌عنوان نقطهٔ مقصد (B) ذخیره می‌کند تا با اسلایدر وسط بین آن‌ها مورف کنید.',
+        morphSlider:   'اسلایدر مورف A↔B: حرکت نرم و پیوسته بین دو وضعیت ثبت‌شدهٔ A و B در حین اجرای زنده.',
+        masterVolKnob: 'ناب ولوم MASTER: تنظیم بلندی خروجی نهایی (بکش بالا/پایین، اسکرول یا دبل‌کلیک برای ریست به ۸۲٪).',
+        inspOrbBtn:    'مدار: چرخش خودکار کره در همین چاه گرانش فعال.',
+        inspLockBtn:   'قفل: جلوگیری از تغییر این چاه گرانش هنگام زدن دکمهٔ تاس هوشمند.',
+        fxDrop:        'سقوط آزاد (FREE FALL): فیلتر لوپس عمیق برای ایجاد بریک و جمع‌شدن ناگهانی انرژی.',
+        fxTime:        'اتساع زمان (TIME DILATION): پایین آوردن گام و کشیدگی زمانی صدا برای حس سنگین و سینمایی.',
+        fxWash:        'سرعت فرار (ESCAPE VEL): بازکردن فضا، ریورب و فیلتر بالاگذر برای اوج‌گرفتن و تعلیق.',
+        fxPulse:       'افق رویداد (HORIZON): تنفس و مدولاسیون فیلتر موجی روی کل میکس.',
+        bassDiceBtn:   'تاس بیس: تولید یک الگوی ۱۶گامهٔ جدید مناسب با مدل بیس فعلی.',
+        drumDiceBtn:   'تاس درام: تولید الگوی جدید درام متناسب با کیت انتخاب‌شده.',
+        tabSeq:        'سکوئنسر ۱۶گامه: کلیک = نت | Shift+Click = Accent (ضربهٔ تیز) | راست‌کلیک = Slide (گلاید).',
+        holeBtn:       'سیاه‌چاله (Q): نگه دارید تا کل میکس فرو بریزد و رایزر بالا برود؛ رها کنید تا روی ضرب بعدی منفجر شود.',
+        recBtn:        'ضبط اجرا: خروجی نهایی را ضبط می‌کند؛ با زدن دوباره، فایل WAV ذخیره می‌شود.',
+        bpmTap:        'Tap Tempo: چند بار هم‌زمان با ضرب دلخواه بزنید تا BPM تنظیم شود.',
+        shareBtn:      'لینک پچ: تمام تنظیمات و الگو در یک نشانی کپی می‌شود.',
+        midiOutBtn:    'خروجی MIDI: چهار میزان بیس و درام با سویینگ، آمادهٔ کشیدن داخل FL Studio.',
+        undoBtn:       'برگشت (Ctrl+Z): آخرین تغییر الگو یا پچ را برمی‌گرداند.',
+        tabKeys:       'کیبورد زندهٔ بیس: با ماوس/تاچ یا کلیدهای Z–M و A–G روی کیبورد کامپیوتر زنده بنوازید.',
+      };
+
+      const showTip = (el) => {
+        if (!el) return;
+        let text = TIPS[el.id];
+        if (!text && el.classList.contains('scene-ai-btn')) {
+          text = 'نسخهٔ AI (زرشکی): بارگذاری پریست بهینه‌شده با پارامترهای FM اختصاصی برای این صحنه.';
+        } else if (!text && el.classList.contains('scene-btn')) {
+          text = 'صحنهٔ اجرا: بارگذاری تنظیمات اصلی این سبک (کلیدهای ۱ تا ۶).';
+        } else if (!text && el.dataset && el.dataset.model) {
+          text = 'مدل بیس: تعویض معماری صدای بیس (' + el.textContent.trim() + ').';
+        } else if (!text && el.getAttribute && el.getAttribute('title')) {
+          text = el.getAttribute('title');
+        }
+        if (text) {
+          bar.innerHTML = '💡 <b>راهنما:</b> ' + text;
+          bar.classList.add('active');
+        }
+      };
+
+      const resetTip = () => {
+        bar.textContent = DEFAULT_HINT;
+        bar.classList.remove('active');
+      };
+
+      document.addEventListener('pointerover', e => {
+        const target = e.target.closest('button, input, select, [role="slider"]');
+        if (target) showTip(target);
+      });
+      document.addEventListener('focusin', e => {
+        const target = e.target.closest('button, input, select, [role="slider"]');
+        if (target) showTip(target);
+      });
+      document.addEventListener('pointerleave', resetTip);
+    }
+
+    window.addEventListener('load', () => {
+      buildControls(); buildOrbitRail(); buildKeys(); buildSequencer(); bindEvents(); bindMasterVolKnob(); bindSmartHints();
+      loadScene('garage'); setFocusVec('sub'); renderMidiBadges();
+      setTimeout(resizeAll, 40); requestAnimationFrame(renderLoop);
+      if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.__SP_CANVAS_PREVIEW) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+  </script>
+  <script src="./ui/extras.js"></script>
+</body>
+</html>
